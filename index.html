@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Monte Palavras</title>
+  <style>
+    :root {
+      --bg-app: #181a1b;
+      --bg-header: #1e6f46;
+      --bg-cell: #25282a;
+      --border-cell: #3d4246;
+      --bg-row-active: #16324a;
+      --border-row-active: #3482c4;
+      --bg-cell-cursor: #f7efc2;
+      --text-cell-cursor: #181a1b;
+      --bg-row-done: #183d2b;
+      --border-row-done: #2ea066;
+      --text-done: #8ef0bc;
+      --bg-card: #cde5ff;
+      --text-card: #0c3b6e;
+      --bg-key: #34383b;
+      --border-key: #4f5458;
+      --text-main: #f1f3f5;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-app);
+      color: var(--text-main);
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Cabeçalho */
+    header {
+      background-color: var(--bg-header);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+      z-index: 10;
+    }
+
+    .header-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn-hint {
+      background-color: #2b7cd3;
+      color: #fff;
+      border: none;
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-hint:active {
+      transform: scale(0.96);
+    }
+
+    /* Área Central: Monte Palavras */
+    main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 12px;
+      gap: 10px;
+      overflow-y: auto;
+    }
+
+    .word-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      max-width: 620px;
+      padding: 5px 8px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+
+    .word-row.active {
+      background-color: rgba(52, 130, 196, 0.13);
+    }
+
+    .word-index {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background-color: #2c3033;
+      color: #adb5bd;
+      font-size: 0.85rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .word-row.active .word-index {
+      background-color: #3482c4;
+      color: #fff;
+    }
+
+    .word-row.done .word-index {
+      background-color: #2ea066;
+      color: #fff;
+    }
+
+    .word-row.done.active .word-index {
+      background-color: #f0b429;
+      color: #181a1b;
+    }
+
+    .cells-group {
+      display: flex;
+      flex: 1;
+      min-width: 0;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: clamp(2px, 1vw, 5px);
+    }
+
+    .letter-cell {
+      flex: 1;
+      min-width: 0;
+      height: 32px;
+      background: transparent;
+      border: 0;
+      border-bottom: 2px solid #596168;
+      border-radius: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: #fff;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .word-row.active .letter-cell {
+      background-color: transparent;
+      border-bottom-color: #3482c4;
+    }
+
+    .word-row.active .letter-cell.cursor {
+      background-color: #f7efc2;
+      border-bottom-color: #ffe680;
+      border-radius: 4px 4px 0 0;
+      color: #181a1b;
+    }
+
+    .word-row.done .letter-cell {
+      background-color: transparent;
+      border-bottom-color: #2ea066;
+      color: #8ef0bc;
+    }
+
+    .word-row.shake {
+      animation: shake 0.3s ease;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      75% { transform: translateX(6px); }
+    }
+
+    /* Painel Inferior: Legenda + Teclado */
+    footer {
+      padding: 8px 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      background-color: #141617;
+      border-top: 1px solid #26292b;
+    }
+
+    .clue-card {
+      background-color: var(--bg-card);
+      color: var(--text-card);
+      border-radius: 16px;
+      padding: 12px 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 76px;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25);
+    }
+
+    .nav-arrow {
+      background: transparent;
+      border: none;
+      color: var(--text-card);
+      font-size: 1.5rem;
+      font-weight: 800;
+      padding: 8px 12px;
+      cursor: pointer;
+    }
+
+    .nav-arrow:active {
+      opacity: 0.6;
+    }
+
+    .clue-content {
+      flex: 1;
+      text-align: center;
+      padding: 0 4px;
+    }
+
+    .clue-meta {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      opacity: 0.75;
+      margin-bottom: 3px;
+    }
+
+    .clue-text {
+      font-size: 1.05rem;
+      font-weight: 700;
+      line-height: 1.25;
+    }
+
+    /* Teclado Adaptativo */
+    .keyboard {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-height: 104px;
+      justify-content: center;
+    }
+    .keyboard.hidden {
+     display: none;
+    }
+    
+    .key-row {
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .key-btn {
+      flex: 1;
+      max-width: 48px;
+      height: 48px;
+      background-color: var(--bg-key);
+      border: 1px solid var(--border-key);
+      border-bottom-width: 3px;
+      border-radius: 9px;
+      color: #fff;
+      font-size: 1.2rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: opacity 0.15s ease, transform 0.08s ease;
+    }
+
+    .key-btn:active:not(:disabled) {
+      transform: translateY(2px);
+    }
+
+    .key-btn:disabled {
+      opacity: 0.22;
+      cursor: default;
+    }
+
+    /* Banner de Vitória */
+    .victory-banner {
+      display: none;
+      text-align: center;
+      background-color: #183d2b;
+      border: 1px solid #2ea066;
+      border-radius: 12px;
+      padding: 14px;
+      margin-top: 6px;
+    }
+
+    .victory-banner.show {
+      display: block;
+    }
+
+    .btn-restart {
+      margin-top: 8px;
+      background-color: #2ea066;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 16px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-title">Trânsito e Veículos</div>
+    <div class="header-actions">
+      <button class="btn-hint" id="btnHint">Dica</button>
+    </div>
+  </header>
+
+  <main id="boardContainer"></main>
+
+  <footer>
+    <div class="clue-card">
+      <button class="nav-arrow" id="btnPrev" aria-label="Anterior">&#10094;</button>
+      <div class="clue-content">
+        <div class="clue-meta" id="clueMeta"></div>
+        <div class="clue-text" id="clueText">Atualizando...</div>
+      </div>
+      <button class="nav-arrow" id="btnNext" aria-label="Próxima">&#10095;</button>
+    </div>
+
+    <div class="keyboard" id="keyboardContainer"></div>
+  </footer>
+
+  <script>
+    const MAX_PALAVRAS = 6;
+    const ARQUIVOS_QUESTOES = ["./Perguntas.json"];
+
+    const BASE_LETRAS = 8;
+    const BASE_LARGURA_CASA = 38;
+    const BASE_ALTURA_CASA = 42;
+    const BASE_ESPACO_CASA = 5;
+    const BASE_FONTE_REM = 1.25;
+
+    function calcularEstiloCasas(quantidadeLetras) {
+      if (quantidadeLetras <= BASE_LETRAS) {
+        return {
+          width: `${BASE_LARGURA_CASA}px`,
+          height: `${BASE_ALTURA_CASA}px`,
+          gap: `${BASE_ESPACO_CASA}px`,
+          fontSize: `${BASE_FONTE_REM}rem`,
+          radius: "7px"
+        };
+      }
+
+      const larguraReferencia8Letras =
+        BASE_LETRAS * BASE_LARGURA_CASA + (BASE_LETRAS - 1) * BASE_ESPACO_CASA;
+
+      const gapAjustado = Math.max(2, Math.floor((BASE_ESPACO_CASA * BASE_LETRAS) / quantidadeLetras));
+      const larguraAjustada = Math.max(
+        20,
+        (larguraReferencia8Letras - (quantidadeLetras - 1) * gapAjustado) / quantidadeLetras
+      );
+      const escala = larguraAjustada / BASE_LARGURA_CASA;
+      const alturaAjustada = Math.max(26, Math.round(BASE_ALTURA_CASA * escala));
+      const fonteAjustada = Math.max(0.75, Number((BASE_FONTE_REM * escala).toFixed(3)));
+      const raioAjustado = Math.max(4, Math.round(7 * escala));
+
+      return {
+        width: `${larguraAjustada.toFixed(2)}px`,
+        height: `${alturaAjustada}px`,
+        gap: `${gapAjustado}px`,
+        fontSize: `${fonteAjustada}rem`,
+        radius: `${raioAjustado}px`
+      };
+    }
+
+    function normalizarSemAcento(texto) {
+      return String(texto)
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toUpperCase()
+        .trim();
+    }
+
+    function embaralhar(array) {
+      const copia = [...array];
+      for (let i = copia.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copia[i], copia[j]] = [copia[j], copia[i]];
+      }
+      return copia;
+    }
+
+    function gerarTecladoParaPalavra(palavraSemAcento) {
+      const base = palavraSemAcento.slice(0, 14).split("");
+      const misturadas = embaralhar(base);
+
+      return misturadas.map((letra, index) => ({
+        id: index,
+        letra,
+        usada: false
+      }));
+    }
+
+    async function carregarBancoQuestoes() {
+      let ultimoErro = null;
+
+      for (const caminho of ARQUIVOS_QUESTOES) {
+        try {
+          const resp = await fetch(encodeURI(caminho));
+          if (!resp.ok) {
+            ultimoErro = new Error(`HTTP ${resp.status} em ${caminho}`);
+            continue;
+          }
+          const dados = await resp.json();
+          if (!Array.isArray(dados)) {
+            ultimoErro = new Error(`Formato inválido em ${caminho}`);
+            continue;
+          }
+
+          return dados.filter(item => {
+            if (!item || !item.palavra || !item.pergunta) return false;
+            const limpo = normalizarSemAcento(item.palavra);
+            return limpo.length > 0 && limpo.length <= 14;
+          });
+        } catch (err) {
+          ultimoErro = err;
+        }
+      }
+
+      throw ultimoErro || new Error("Nenhum arquivo de questões encontrado.");
+    }
+
+    // Estado global do jogo
+    let bancoQuestoes = [];
+    let palavras = [];
+    let indiceAtivo = 0;
+    let cursorColuna = 0;
+
+        async function iniciarJogo() {
+      if (bancoQuestoes.length === 0) {
+        try {
+          bancoQuestoes = await carregarBancoQuestoes();
+        } catch (erro) {
+          document.getElementById("clueMeta").textContent = "Erro";
+          document.getElementById("clueText").textContent =
+            "Falha ao carregar Perguntas.json. Execute em servidor local (HTTP/HTTPS).";
+          console.error(erro);
+          return;
+        }
+      }
+
+      const sorteadosDaPartida = new Set();
+      const poolDisponivel = embaralhar(bancoQuestoes);
+      const partidaSemRepeticao = [];
+
+      for (const item of poolDisponivel) {
+        if (partidaSemRepeticao.length >= MAX_PALAVRAS) break;
+
+        const chave = normalizarSemAcento(item.palavra);
+        if (sorteadosDaPartida.has(chave)) continue;
+
+        sorteadosDaPartida.add(chave);
+        partidaSemRepeticao.push(item);
+      }
+
+      palavras = partidaSemRepeticao.map((item, idx) => {
+        const original = String(item.palavra).toUpperCase().trim();
+        const semAcento = normalizarSemAcento(original);
+        return {
+          id: idx,
+          original,
+          semAcento,
+          pergunta: item.pergunta,
+          categoria: item.categoria || "",
+          slots: Array(semAcento.length).fill(null),
+          teclas: gerarTecladoParaPalavra(semAcento),
+          concluida: false
+        };
+      });
+
+      indiceAtivo = 0;
+      cursorColuna = palavras.length > 0 ? 0 : -1;
+
+      renderizarTudo();
+    }
+
+    function todasConcluidas() {
+      return palavras.length > 0 && palavras.every(p => p.concluida);
+    }
+
+    function selecionarPalavra(novoIndice) {
+      if (palavras.length === 0) return;
+
+      indiceAtivo = (novoIndice + palavras.length) % palavras.length;
+      const atual = palavras[indiceAtivo];
+
+      if (!atual.concluida) {
+        const primeiroVazio = atual.slots.findIndex(s => s === null);
+        cursorColuna = primeiroVazio !== -1 ? primeiroVazio : 0;
+      } else {
+        cursorColuna = -1;
+      }
+
+      renderizarTudo();
+    }
+
+    function aoClicarTecla(teclaId) {
+      if (palavras.length === 0) return;
+      const atual = palavras[indiceAtivo];
+      if (!atual || atual.concluida) return;
+
+      const tecla = atual.teclas.find(t => t.id === teclaId);
+      if (!tecla || tecla.usada) return;
+
+      if (atual.slots[cursorColuna] !== null) {
+        const anteriorId = atual.slots[cursorColuna].teclaId;
+        const teclaAnterior = atual.teclas.find(t => t.id === anteriorId);
+        if (teclaAnterior) teclaAnterior.usada = false;
+      }
+
+      tecla.usada = true;
+      atual.slots[cursorColuna] = {
+        letra: tecla.letra,
+        teclaId: tecla.id
+      };
+
+      const proximoVazio = atual.slots.findIndex((s, i) => i > cursorColuna && s === null);
+      const qualquerVazio = atual.slots.findIndex(s => s === null);
+
+      if (proximoVazio !== -1) {
+        cursorColuna = proximoVazio;
+      } else if (qualquerVazio !== -1) {
+        cursorColuna = qualquerVazio;
+      }
+
+      verificarPalavra(atual);
+      renderizarTudo();
+    }
+
+    function aoClicarCelula(idxPalavra, idxColuna) {
+      const alvo = palavras[idxPalavra];
+      if (!alvo) return;
+
+      if (idxPalavra !== indiceAtivo) {
+        indiceAtivo = idxPalavra;
+      }
+
+      if (!alvo.concluida) {
+        alvo.slots.forEach((slot) => {
+          if (slot !== null && slot.teclaId !== null) {
+            const tecla = alvo.teclas.find((t) => t.id === slot.teclaId);
+            if (tecla) tecla.usada = false;
+          }
+        });
+
+        alvo.slots = Array(alvo.slots.length).fill(null);
+        cursorColuna = 0;
+      } else {
+        cursorColuna = -1;
+      }
+
+      renderizarTudo();
+    }
+
+    function verificarPalavra(palavraObj) {
+      if (palavraObj.slots.some(s => s === null)) return;
+
+      const tentativa = palavraObj.slots.map(s => s.letra).join("");
+
+      if (tentativa === palavraObj.semAcento) {
+        palavraObj.concluida = true;
+        palavraObj.slots = palavraObj.original.split("").map((char, idx) => ({
+          letra: char,
+          teclaId: palavraObj.slots[idx]?.teclaId ?? null
+        }));
+        cursorColuna = -1;
+
+        if (!todasConcluidas()) {
+          const prox = palavras.findIndex((p, i) => i > indiceAtivo && !p.concluida);
+          const primeiraPendente = palavras.findIndex(p => !p.concluida);
+          const destino = prox !== -1 ? prox : primeiraPendente;
+          setTimeout(() => selecionarPalavra(destino), 350);
+        }
+      } else {
+        const rowEl = document.querySelector(`.word-row[data-idx="${palavraObj.id}"]`);
+        if (rowEl) {
+          rowEl.classList.remove("shake");
+          void rowEl.offsetWidth;
+          rowEl.classList.add("shake");
+        }
+      }
+    }
+    
+    function navegarPergunta(direcao) {
+  if (palavras.length === 0) return;
+
+  if (todasConcluidas()) {
+    selecionarPalavra(indiceAtivo + direcao);
+    return;
+  }
+
+  const total = palavras.length;
+  for (let passo = 1; passo <= total; passo++) {
+    const candidato = (indiceAtivo + direcao * passo + total) % total;
+    if (!palavras[candidato].concluida) {
+      selecionarPalavra(candidato);
+      return;
+    }
+  }
+}
+
+    function usarDica() {
+      if (palavras.length === 0) return;
+      const atual = palavras[indiceAtivo];
+      if (!atual || atual.concluida) return;
+
+      const alvoCol = atual.slots.findIndex((slot, i) => {
+        return slot === null || slot.letra !== atual.semAcento[i];
+      });
+
+      if (alvoCol === -1) return;
+
+      const letraCorreta = atual.semAcento[alvoCol];
+
+      if (atual.slots[alvoCol] !== null) {
+        const oldKey = atual.teclas.find(t => t.id === atual.slots[alvoCol].teclaId);
+        if (oldKey) oldKey.usada = false;
+        atual.slots[alvoCol] = null;
+      }
+
+      let teclaCorreta = atual.teclas.find(t => !t.usada && t.letra === letraCorreta);
+
+      if (!teclaCorreta) {
+        const slotComEssaLetra = atual.slots.findIndex((s, i) => {
+          return s !== null && s.letra === letraCorreta && s.letra !== atual.semAcento[i];
+        });
+        if (slotComEssaLetra !== -1) {
+          const idLiberado = atual.slots[slotComEssaLetra].teclaId;
+          atual.slots[slotComEssaLetra] = null;
+          teclaCorreta = atual.teclas.find(t => t.id === idLiberado);
+          if (teclaCorreta) teclaCorreta.usada = false;
+        }
+      }
+
+      if (teclaCorreta) {
+        cursorColuna = alvoCol;
+        aoClicarTecla(teclaCorreta.id);
+      }
+    }
+
+    function renderizarTabuleiro() {
+      const container = document.getElementById("boardContainer");
+      container.innerHTML = "";
+
+      palavras.forEach((p, pIdx) => {
+        const row = document.createElement("div");
+        row.className = "word-row";
+        row.dataset.idx = pIdx;
+
+        if (p.concluida) row.classList.add("done");
+        if (pIdx === indiceAtivo) row.classList.add("active");
+
+        const badge = document.createElement("div");
+        badge.className = "word-index";
+        badge.textContent = pIdx + 1;
+        row.appendChild(badge);
+
+        const cellsGroup = document.createElement("div");
+        cellsGroup.className = "cells-group";
+
+        p.slots.forEach((slot, cIdx) => {
+          const cell = document.createElement("div");
+          cell.className = "letter-cell";
+
+          if (!p.concluida && pIdx === indiceAtivo && cIdx === cursorColuna) {
+            cell.classList.add("cursor");
+          }
+
+          cell.textContent = slot ? slot.letra : "";
+          cell.addEventListener("click", (e) => {
+            e.stopPropagation();
+            aoClicarCelula(pIdx, cIdx);
+          });
+
+          cellsGroup.appendChild(cell);
+        });
+
+        row.appendChild(cellsGroup);
+        row.addEventListener("click", () => selecionarPalavra(pIdx));
+        container.appendChild(row);
+      });
+
+      if (todasConcluidas()) {
+        const banner = document.createElement("div");
+        banner.className = "victory-banner show";
+        banner.innerHTML = `
+          <strong>Parabéns! Todas as palavras foram concluídas!</strong><br/>
+          <button class="btn-restart" onclick="iniciarJogo()">Jogar novamente</button>
+        `;
+        container.appendChild(banner);
+      }
+    }
+
+    function renderizarCartao() {
+  if (palavras.length === 0) return;
+
+  const atual = palavras[indiceAtivo];
+  document.getElementById("clueMeta").textContent = atual.categoria || "";
+  document.getElementById("clueText").textContent = atual.pergunta;
+}
+
+    function renderizarTeclado() {
+      const kbContainer = document.getElementById("keyboardContainer");
+      kbContainer.innerHTML = "";
+      
+      if (palavras.length === 0 || todasConcluidas()) {
+    kbContainer.classList.add("hidden");
+    return;
+  }
+
+  kbContainer.classList.remove("hidden");
+
+      const atual = palavras[indiceAtivo];
+      const teclas = atual.teclas;
+
+      const linhas = [];
+      for (let i = 0; i < teclas.length; i += 7) {
+        linhas.push(teclas.slice(i, i + 7));
+      }
+
+      linhas.forEach(grupo => {
+        const rowDiv = document.createElement("div");
+        rowDiv.className = "key-row";
+
+        grupo.forEach(tecla => {
+          const btn = document.createElement("button");
+          btn.className = "key-btn";
+          btn.textContent = tecla.letra;
+          btn.disabled = tecla.usada || atual.concluida;
+          btn.addEventListener("click", () => aoClicarTecla(tecla.id));
+          rowDiv.appendChild(btn);
+        });
+
+        kbContainer.appendChild(rowDiv);
+      });
+    }
+
+    function renderizarTudo() {
+      renderizarTabuleiro();
+      renderizarCartao();
+      renderizarTeclado();
+    const btnHint = document.getElementById("btnHint");
+if (btnHint) {
+  btnHint.disabled = todasConcluidas();
+  btnHint.style.opacity = todasConcluidas() ? "0.45" : "1";
+}
+
+    }
+    
+    document.getElementById("btnPrev").addEventListener("click", () => {
+  navegarPergunta(-1);
+});
+
+document.getElementById("btnNext").addEventListener("click", () => {
+  navegarPergunta(1);
+});
+
+    document.getElementById("btnHint").addEventListener("click", usarDica);
+
+    iniciarJogo();
+  </script>
+</body>
+</html>
